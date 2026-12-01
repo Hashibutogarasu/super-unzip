@@ -12,8 +12,111 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - id: release
+        uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  build:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package (unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          name=super-unzip-${{ needs.release-please.outputs.tag_name }}-${{ matrix.target }}
+          mkdir "$name"
+          cp target/${{ matrix.target }}/release/super-unzip "$name/"
+          ln -s super-unzip "$name/sunzip"
+          tar czf "$name.tar.gz" "$name"
+          echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Package (windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          name=super-unzip-${{ needs.release-please.outputs.tag_name }}-${{ matrix.target }}
+          mkdir "$name"
+          cp target/${{ matrix.target }}/release/super-unzip.exe "$name/"
+          cp target/${{ matrix.target }}/release/super-unzip.exe "$name/sunzip.exe"
+          7z a "$name.zip" "$name"
+          echo "ASSET=$name.zip" >> "$GITHUB_ENV"
+
+      - name: Upload to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" "$ASSET" --clobber
+
+  update-release-json:
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release archives
+        run: gh release download "$TAG" --pattern '*.tar.gz' --dir assets
+
+      - name: Write release.json
+        run: |
+          version="${TAG#v}"
+          json=$(jq -n --arg version "$version" '{version: $version, assets: {}}')
+          for entry in \
+            x86_64-linux:x86_64-unknown-linux-gnu \
+            aarch64-linux:aarch64-unknown-linux-gnu \
+            x86_64-darwin:x86_64-apple-darwin \
+            aarch64-darwin:aarch64-apple-darwin; do
+            system="${entry%%:*}"
+            target="${entry#*:}"
+            file="assets/super-unzip-${TAG}-${target}.tar.gz"
+            hash="sha256-$(openssl dgst -sha256 -binary "$file" | base64 -w0)"
+            json=$(jq --arg system "$system" --arg target "$target" --arg hash "$hash" \
+              '.assets[$system] = {target: $target, hash: $hash}' <<< "$json")
+          done
+          jq . <<< "$json" > release.json
+
+      - name: Open pull request
+        run: |
+          branch="chore/update-release-json-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add release.json
+          git commit -m "chore: Update release.json for ${TAG}"
+          git push origin "$branch"
+          printf '## Summary\n\n- Point the Nix package at the binaries attached to %s.\n\n## Check List\n\n- [ ] `nix run` uses the prebuilt binary\n' "$TAG" > body.md
+          gh pr create --title "Update release.json for ${TAG}" --body-file body.md --base main

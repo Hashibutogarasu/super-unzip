@@ -4,16 +4,28 @@ Extract zip and rar archives, even when file names use legacy encodings such as 
 
 ## Usage
 
+### Download a prebuilt binary
+
+Prebuilt binaries are attached to each [release](https://github.com/Hashibutogarasu/super-unzip/releases). Download the archive for your platform, extract it, and run `super-unzip` or `sunzip`.
+
+| Platform              | Archive                                          |
+| --------------------- | ------------------------------------------------ |
+| Linux x86_64          | `super-unzip-<tag>-x86_64-unknown-linux-gnu.tar.gz`  |
+| Linux aarch64         | `super-unzip-<tag>-aarch64-unknown-linux-gnu.tar.gz` |
+| macOS x86_64          | `super-unzip-<tag>-x86_64-apple-darwin.tar.gz`   |
+| macOS aarch64         | `super-unzip-<tag>-aarch64-apple-darwin.tar.gz`  |
+| Windows x86_64        | `super-unzip-<tag>-x86_64-pc-windows-msvc.zip`   |
+
 ### Run with Nix
 
 ```sh
-nix run github:Hashibutogarasu/super-unzip/v0.1.0 -- <FILE> <DESTINATION>
+nix run github:Hashibutogarasu/super-unzip -- <FILE> <DESTINATION>
 ```
 
 ### Install into a Nix profile
 
 ```sh
-nix profile add github:Hashibutogarasu/super-unzip/v0.1.0
+nix profile add github:Hashibutogarasu/super-unzip
 sunzip <FILE> <DESTINATION>
 ```
 
