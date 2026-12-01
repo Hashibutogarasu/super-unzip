@@ -18,9 +18,10 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         manifest = (pkgs.lib.importTOML ./Cargo.toml).package;
-      in
-      {
-        packages.default = pkgs.rustPlatform.buildRustPackage {
+        release = builtins.fromJSON (builtins.readFile ./release.json);
+        asset = release.assets.${system} or null;
+
+        source = pkgs.rustPlatform.buildRustPackage {
           pname = manifest.name;
           version = manifest.version;
           src = ./.;
@@ -30,6 +31,28 @@
           postInstall = ''
             ln -s $out/bin/super-unzip $out/bin/sunzip
           '';
+        };
+
+        prebuilt = pkgs.stdenv.mkDerivation {
+          pname = manifest.name;
+          version = release.version;
+          src = pkgs.fetchurl {
+            url = "https://github.com/Hashibutogarasu/super-unzip/releases/download/v${release.version}/super-unzip-v${release.version}-${asset.target}.tar.gz";
+            hash = asset.hash;
+          };
+          nativeBuildInputs = pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.autoPatchelfHook ];
+          buildInputs = pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.stdenv.cc.cc.lib ];
+          installPhase = ''
+            install -Dm755 super-unzip -t $out/bin
+            ln -s super-unzip $out/bin/sunzip
+          '';
+          meta.mainProgram = "super-unzip";
+        };
+      in
+      {
+        packages = {
+          inherit source;
+          default = if asset == null then source else prebuilt;
         };
 
         apps.default = flake-utils.lib.mkApp { drv = self.packages.${system}.default; };

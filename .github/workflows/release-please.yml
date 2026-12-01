@@ -78,3 +78,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ needs.release-please.outputs.tag_name }}" "$ASSET" --clobber
+
+  update-release-json:
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release archives
+        run: gh release download "$TAG" --pattern '*.tar.gz' --dir assets
+
+      - name: Write release.json
+        run: |
+          version="${TAG#v}"
+          json=$(jq -n --arg version "$version" '{version: $version, assets: {}}')
+          for entry in \
+            x86_64-linux:x86_64-unknown-linux-gnu \
+            aarch64-linux:aarch64-unknown-linux-gnu \
+            x86_64-darwin:x86_64-apple-darwin \
+            aarch64-darwin:aarch64-apple-darwin; do
+            system="${entry%%:*}"
+            target="${entry#*:}"
+            file="assets/super-unzip-${TAG}-${target}.tar.gz"
+            hash="sha256-$(openssl dgst -sha256 -binary "$file" | base64 -w0)"
+            json=$(jq --arg system "$system" --arg target "$target" --arg hash "$hash" \
+              '.assets[$system] = {target: $target, hash: $hash}' <<< "$json")
+          done
+          jq . <<< "$json" > release.json
+
+      - name: Open pull request
+        run: |
+          branch="chore/update-release-json-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add release.json
+          git commit -m "chore: Update release.json for ${TAG}"
+          git push origin "$branch"
+          printf '## Summary\n\n- Point the Nix package at the binaries attached to %s.\n\n## Check List\n\n- [ ] `nix run` uses the prebuilt binary\n' "$TAG" > body.md
+          gh pr create --title "Update release.json for ${TAG}" --body-file body.md --base main

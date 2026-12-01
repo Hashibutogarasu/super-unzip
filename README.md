@@ -19,13 +19,13 @@ Prebuilt binaries are attached to each [release](https://github.com/Hashibutogar
 ### Run with Nix
 
 ```sh
-nix run github:Hashibutogarasu/super-unzip/v0.1.0 -- <FILE> <DESTINATION>
+nix run github:Hashibutogarasu/super-unzip -- <FILE> <DESTINATION>
 ```
 
 ### Install into a Nix profile
 
 ```sh
-nix profile add github:Hashibutogarasu/super-unzip/v0.1.0
+nix profile add github:Hashibutogarasu/super-unzip
 sunzip <FILE> <DESTINATION>
 ```
 
