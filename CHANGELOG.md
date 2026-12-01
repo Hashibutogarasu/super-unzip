@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/Hashibutogarasu/super-unzip/compare/v0.3.1...v0.3.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* Link advapi32 on Windows ([f6419c8](https://github.com/Hashibutogarasu/super-unzip/commit/f6419c8814a22e3561b5a2317c48ba04351e6600))
+
 ## [0.3.1](https://github.com/Hashibutogarasu/super-unzip/compare/v0.3.0...v0.3.1) (2026-12-01)
 
 
