@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/Hashibutogarasu/super-unzip/compare/v0.3.0...v0.3.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* Upgrade release-please-action to v5 ([aae1e30](https://github.com/Hashibutogarasu/super-unzip/commit/aae1e300f8ef6ba4d0616c5b2f25d19db052f056))
+
 ## [0.3.0](https://github.com/Hashibutogarasu/super-unzip/compare/v0.2.0...v0.3.0) (2026-12-01)
 
 
