@@ -1,0 +1,11 @@
+# Changelog
+
+## [0.2.0](https://github.com/Hashibutogarasu/super-unzip/compare/v0.1.0...v0.2.0) (2026-12-01)
+
+
+### Features
+
+* Add CLI to extract zip and rar archives with legacy file names ([296ca46](https://github.com/Hashibutogarasu/super-unzip/commit/296ca46d73c7e7d1f44d5ff9af6b1993f40cca4a))
+* Add README, sunzip alias, nix run app and Release Please ([36c31f9](https://github.com/Hashibutogarasu/super-unzip/commit/36c31f9aad8269e6260f547841ca4ae824e02f2c))
+* Expose the CLI as a flake package ([b52e5b3](https://github.com/Hashibutogarasu/super-unzip/commit/b52e5b3794b3b678e5ab4e0eb2e62a9dfb6275d0))
+* Initialize commit ([e854f70](https://github.com/Hashibutogarasu/super-unzip/commit/e854f70f900ee704141f7634331b085c73a91b7b))
