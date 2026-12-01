@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/Hashibutogarasu/super-unzip/compare/v0.2.0...v0.3.0) (2026-12-01)
+
+
+### Features
+
+* Attach prebuilt binaries to releases ([ab6e119](https://github.com/Hashibutogarasu/super-unzip/commit/ab6e11900f54358abc0a50f44b55aec8697c41c8))
+* Use release binaries for the Nix package ([c0ae6db](https://github.com/Hashibutogarasu/super-unzip/commit/c0ae6dbd75b555a27eb076d6c65927e39d50d4f0))
+
 ## [0.2.0](https://github.com/Hashibutogarasu/super-unzip/compare/v0.1.0...v0.2.0) (2026-12-01)
 
 
